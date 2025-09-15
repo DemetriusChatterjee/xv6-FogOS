@@ -42,3 +42,7 @@ entry("getpid");
 entry("sbrk");
 entry("pause");
 entry("uptime");
+entry("mycall");
+entry("shutdown");
+entry("reboot");
+entry("gettime");

@@ -101,6 +101,10 @@ extern uint64 sys_unlink(void);
 extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
+extern uint64 sys_mycall(void);
+extern uint64 sys_shutdown(void);
+extern uint64 sys_reboot(void);
+extern uint64 sys_gettime(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -126,6 +130,10 @@ static uint64 (*syscalls[])(void) = {
 [SYS_link]    sys_link,
 [SYS_mkdir]   sys_mkdir,
 [SYS_close]   sys_close,
+[SYS_mycall]  sys_mycall,
+[SYS_shutdown] sys_shutdown,
+[SYS_reboot] sys_reboot,
+[SYS_gettime] sys_gettime,
 };
 
 void

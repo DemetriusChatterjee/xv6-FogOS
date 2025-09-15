@@ -105,3 +105,40 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_mycall(void)
+{
+  printf("you have called upon my system call\n");
+  return 0;
+}
+
+uint64
+sys_shutdown(void)
+{
+  volatile uint32 *test_dev = (uint32 *) VIRT_TEST;
+  *test_dev = 0x5555;  
+  return 0;
+}
+
+uint64
+sys_reboot(void)
+{
+    volatile uint32 *test_dev = (uint32 *) VIRT_TEST;
+    *test_dev = 0x7777;
+    return 0;
+}
+
+uint64
+sys_gettime(void)
+{
+    volatile uint32 *rtc = (uint32 *) GOLDFISH_RTC;
+
+    // read two 32 bit halds of the 64 bit timestamp
+    uint32 firstHalf = rtc[0];
+    uint32 secondHalf = rtc[1];
+
+    uint64 timestamp = ((uint64) secondHalf << 32) | firstHalf;
+
+    return timestamp / 1000000000; // convert to nanoseconds
+}

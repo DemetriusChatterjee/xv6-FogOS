@@ -24,6 +24,10 @@ int getpid(void);
 char* sys_sbrk(int,int);
 int pause(int);
 int uptime(void);
+int mycall(void);
+int shutdown(void);
+int reboot(void);
+int gettime(void);
 
 // ulib.c
 int stat(const char*, struct stat*);

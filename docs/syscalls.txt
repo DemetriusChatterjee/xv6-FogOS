@@ -1,0 +1,54 @@
+Command: ls
+System calls:
+    * access
+    * arch_prctl
+    * brk
+    * close
+    * execve
+    * exit_group
+    * fstat
+    * futex
+    * getdents64
+    * getrandom
+    * ioctl
+    * mmap
+    * mprotect
+    * munmap
+    * openat
+    * prctl
+    * pread64
+    * prlimit64
+    * read
+    * rseq
+    * set_robust_list
+    * set_tid_address
+    * statfs
+    * syscalls.txt
+    * trace-ls-unique.sh
+    * write
+
+
+Command: cat /etc/passwd
+New system calls:
+  * mprotect64
+
+Command: touch syscalls.txt
+New system calls:
+    * dup2
+    * utimensat
+
+Command: rm syscalls.txt
+New system calls: 
+    * lseek
+    * geteuid
+    * newfstatat
+    * unlinkat
+    * faccessat2
+
+Command: grep
+New system calls:
+    * rt_sigaction
+    * sigaltstack
+
+The system calls that our OS and linux have in common are fork, exit, wait, pipe, write, read, close, 
+kill, exec, open, unlink, fstat, link, mkdir, chdir, dup, getpid, uptime.
