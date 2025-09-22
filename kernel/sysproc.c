@@ -142,3 +142,12 @@ sys_gettime(void)
 
     return timestamp / 1000000000; // convert to nanoseconds
 }
+
+uint64
+sys_tracer(void)
+{
+  struct proc *p = myproc();  // current process
+  p->trace = 1;      // enabled on call
+
+  return 0;
+}

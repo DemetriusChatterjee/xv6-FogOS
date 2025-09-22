@@ -46,3 +46,4 @@ entry("mycall");
 entry("shutdown");
 entry("reboot");
 entry("gettime");
+entry("tracer");

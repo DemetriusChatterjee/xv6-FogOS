@@ -52,3 +52,10 @@ New system calls:
 
 The system calls that our OS and linux have in common are fork, exit, wait, pipe, write, read, close, 
 kill, exec, open, unlink, fstat, link, mkdir, chdir, dup, getpid, uptime.
+
+In xv6, when a user program makes a system call, it executes a wrapper that issues an ecall, 
+causing the CPU to trap into the kernel. The trap is handled by usertrap(), which saves the user state 
+and identifies the cause as a system call. Control is then passed to syscall(), which looks up 
+the system call number and invokes the appropriate kernel function (e.g., sys_mycall()). 
+After the kernel finishes, usertrapret() restores the user state and uses sret 
+to return execution back to user space.

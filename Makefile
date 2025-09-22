@@ -83,13 +83,18 @@ endif
 
 LDFLAGS = -z max-page-size=4096
 
-$K/kernel: $(OBJS) $K/kernel.ld
+$K/kernel: $(OBJS) $K/kernel.ld $K/strace.h
 	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $K/kernel $(OBJS) 
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
 
 $K/%.o: $K/%.S
 	$(CC) -g -c -o $@ $<
+
+$K/strace.h: generate-traces.sh $U/user.h
+	./generate-traces.sh > $K/strace.h
+
+$K/syscall.o: $K/strace.h
 
 tags: $(OBJS)
 	etags kernel/*.S kernel/*.c
@@ -148,6 +153,7 @@ UPROGS=\
 	$U/_shutdown\
 	$U/_reboot\
 	$U/_gettime\
+	$U/_tracer\
 
 fs.img: mkfs/mkfs README.md $(UPROGS)
 	mkfs/mkfs fs.img README.md $(UPROGS)

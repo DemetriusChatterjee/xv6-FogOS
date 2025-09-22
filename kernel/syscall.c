@@ -6,6 +6,7 @@
 #include "proc.h"
 #include "syscall.h"
 #include "defs.h"
+#include "strace.h"
 
 // Fetch the uint64 at addr from the current process.
 int
@@ -105,6 +106,7 @@ extern uint64 sys_mycall(void);
 extern uint64 sys_shutdown(void);
 extern uint64 sys_reboot(void);
 extern uint64 sys_gettime(void);
+extern uint64 sys_tracer(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -134,6 +136,7 @@ static uint64 (*syscalls[])(void) = {
 [SYS_shutdown] sys_shutdown,
 [SYS_reboot] sys_reboot,
 [SYS_gettime] sys_gettime,
+[SYS_tracer] sys_tracer,
 };
 
 void
@@ -146,7 +149,11 @@ syscall(void)
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
     // Use num to lookup the system call function for num, call it,
     // and store its return value in p->trapframe->a0
-    p->trapframe->a0 = syscalls[num]();
+    int ret = syscalls[num]();
+    if(p->trace){
+        strace(p, num, ret);
+    }
+    p->trapframe->a0=ret;
   } else {
     printf("%d %s: unknown sys call %d\n",
             p->pid, p->name, num);
