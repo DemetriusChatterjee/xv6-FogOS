@@ -44,6 +44,75 @@ kexec(char *path, char **argv)
   }
   ilock(ip);
 
+  // Check for shebang (#!)
+  char shebang[2];
+  if(readi(ip, 0, (uint64)shebang, 0, 2) != 2) {
+    // Could not read, continue with normal ELF execution
+    goto elf_execution;
+  }
+
+  // If we found a shebang, handle script execution
+if(shebang[0] == '#' && shebang[1] == '!') {
+  char interpreter[MAXPATH];
+  char script_path[MAXPATH];
+  char *new_argv[MAXARG];
+  int interp_len = 0;
+  uint64 offset = 2; // Start after "#!"
+
+  // Skip any leading spaces after #!
+  char c;
+  while(offset < MAXPATH) {
+    if(readi(ip, 0, (uint64)&c, offset, 1) != 1)
+      break;
+    if(c != ' ' && c != '\t')
+      break;
+    offset++;
+  }
+
+  // Read interpreter path until newline or end
+  while(interp_len < MAXPATH - 1 && offset < MAXPATH) {
+    if(readi(ip, 0, (uint64)&c, offset, 1) != 1)
+      break;
+    if(c == '\n' || c == '\r')
+      break;
+    interpreter[interp_len++] = c;
+    offset++;
+  }
+  interpreter[interp_len] = '\0'; // Null terminate
+
+  // Remove any trailing whitespace
+  while(interp_len > 0 && (interpreter[interp_len-1] == ' ' || interpreter[interp_len-1] == '\t')) {
+    interpreter[--interp_len] = '\0';
+  }
+
+  // Copy the original script path from argv[0]
+  // This is safe because argv is in user space and won't be freed
+  safestrcpy(script_path, argv[0], MAXPATH);
+
+  // Build new argv array
+  // new_argv[0] = interpreter (from our local buffer)
+  // new_argv[1] = script path (from our local buffer)
+  // new_argv[2...] = original argv[1...] (still valid in user space)
+  new_argv[0] = interpreter;
+  new_argv[1] = script_path;
+  
+  int j;
+  for(j = 1; argv[j] != 0 && j < MAXARG - 2; j++) {
+    new_argv[j + 1] = argv[j];
+  }
+  new_argv[j + 1] = 0;
+
+  // Clean up current file operations (mimicking what kexec does at 'bad:')
+  iunlockput(ip);
+  end_op();
+
+  // Execute the interpreter with the script as its first argument
+  // The interpreter and script_path arrays are on our stack, which is fine
+  // because kexec will copy them into the new process's memory before returning
+  return kexec(interpreter, new_argv);
+}
+
+elf_execution:  // <-- ADD THIS LABEL HERE
   // Read the ELF header.
   if(readi(ip, 0, (uint64)&elf, 0, sizeof(elf)) != sizeof(elf))
     goto bad;
@@ -126,7 +195,7 @@ kexec(char *path, char **argv)
     if(*s == '/')
       last = s+1;
   safestrcpy(p->name, last, sizeof(p->name));
-    
+
   // Commit to the user image.
   oldpagetable = p->pagetable;
   p->pagetable = pagetable;
@@ -168,6 +237,6 @@ loadseg(pagetable_t pagetable, uint64 va, struct inode *ip, uint offset, uint sz
     if(readi(ip, 0, (uint64)pa, offset+i, n) != n)
       return -1;
   }
-  
+
   return 0;
 }

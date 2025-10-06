@@ -160,8 +160,8 @@ UPROGS=\
 	$U/_gettime\
 	$U/_tracer\
 
-fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt
-	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt
+fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh
+	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh
 
 -include kernel/*.d user/*.d
 

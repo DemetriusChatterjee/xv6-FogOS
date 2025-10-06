@@ -132,9 +132,13 @@ runcmd(struct cmd *cmd)
 }
 
 int
-getcmd(char *buf, int nbuf)
+getcmd(char *buf, int nbuf, int script_mode)
 {
-  write(2, "$ ", 2);
+    // Only print prompt if NOT in script mode
+    if(!script_mode) {
+      write(2, "$ ", 2);
+    }
+  
   memset(buf, 0, nbuf);
   gets(buf, nbuf);
   if(buf[0] == 0) // EOF
@@ -143,10 +147,31 @@ getcmd(char *buf, int nbuf)
 }
 
 int
-main(void)
+main(int argc, char *argv[])
 {
   static char buf[100];
   int fd;
+  int script_mode = 0;
+  
+  // Check if a script file was passed as argument
+  if(argc > 1) {
+    script_mode = 1;
+    
+    // Open the script file
+    fd = open(argv[1], 0);
+    if(fd < 0) {
+      fprintf(2, "sh: cannot open %s\n", argv[1]);
+      exit(1);
+    }
+    
+    // Redirect stdin to read from the script file
+    close(0);  // Close stdin
+    dup(fd);   // Duplicate fd to stdin (fd 0)
+    close(fd); // Close original fd
+    
+    // print a message for sanity checks
+    // fprintf(2, "Executing script: %s\n", argv[1]);
+  }
 
   // Ensure that three file descriptors are open.
   while((fd = open("console", O_RDWR)) >= 0){
@@ -157,8 +182,13 @@ main(void)
   }
 
   // Read and run input commands.
-  while(getcmd(buf, sizeof(buf)) >= 0){
+  while(getcmd(buf, sizeof(buf), script_mode) >= 0){
     char *cmd = buf;
+
+    // Ignore comments (lines starting with #)
+    if(cmd[0] == '#')
+      continue;
+
     while (*cmd == ' ' || *cmd == '\t')
       cmd++;
     if (*cmd == '\n') // is a blank command
