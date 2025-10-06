@@ -1,0 +1,5 @@
+@ Time,Syscalls
+base 2190 52215
+opt1 1040 28602
+opt2 890  28567
+opt3 840  28563

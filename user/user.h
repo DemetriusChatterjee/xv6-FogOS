@@ -6,6 +6,7 @@ struct stat;
 int fork(void);
 int exit(int status) __attribute__((noreturn));
 int wait(int *status);
+int wait2(int *status, int *syscall_addr);
 int pipe(int *pipefd);
 int write(int fd, const void *buf, int count);
 int read(int fd, void *buf, int count);

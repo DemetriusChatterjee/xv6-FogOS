@@ -107,6 +107,7 @@ extern uint64 sys_shutdown(void);
 extern uint64 sys_reboot(void);
 extern uint64 sys_gettime(void);
 extern uint64 sys_tracer(void);
+extern uint64 sys_wait2(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -137,6 +138,7 @@ static uint64 (*syscalls[])(void) = {
 [SYS_reboot] sys_reboot,
 [SYS_gettime] sys_gettime,
 [SYS_tracer] sys_tracer,
+[SYS_wait2] sys_wait2,
 };
 
 void
@@ -149,11 +151,15 @@ syscall(void)
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
     // Use num to lookup the system call function for num, call it,
     // and store its return value in p->trapframe->a0
+
+    
     int ret = syscalls[num]();
     if(p->trace){
         strace(p, num, ret);
     }
+    
     p->trapframe->a0=ret;
+    p->syscall_counter++;
   } else {
     printf("%d %s: unknown sys call %d\n",
             p->pid, p->name, num);

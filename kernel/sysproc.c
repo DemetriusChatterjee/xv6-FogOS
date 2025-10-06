@@ -33,7 +33,19 @@ sys_wait(void)
 {
   uint64 p;
   argaddr(0, &p);
-  return kwait(p);
+  return kwait2(p, 0);
+}
+
+uint64
+sys_wait2(void)
+{
+    uint64 status_addr;
+    uint64 syscall_count_addr;
+
+    argaddr(0, &status_addr);
+    argaddr(1, &syscall_count_addr);
+
+    return wait2(status_addr, syscall_count_addr);
 }
 
 uint64

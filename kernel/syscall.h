@@ -25,3 +25,4 @@
 #define SYS_reboot 24
 #define SYS_gettime 25
 #define SYS_tracer 26
+#define SYS_wait2  27

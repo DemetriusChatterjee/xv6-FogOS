@@ -129,8 +129,13 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 
 UPROGS=\
 	$U/_about\
+	$U/_benchmark\
 	$U/_broken\
 	$U/_cat\
+	$U/_catlines\
+	$U/_catlines_opt1\
+	$U/_catlines_opt2\
+	$U/_catlines_opt3\
 	$U/_echo\
 	$U/_forktest\
 	$U/_grep\
@@ -155,8 +160,8 @@ UPROGS=\
 	$U/_gettime\
 	$U/_tracer\
 
-fs.img: mkfs/mkfs README.md $(UPROGS)
-	mkfs/mkfs fs.img README.md $(UPROGS)
+fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt
+	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt
 
 -include kernel/*.d user/*.d
 

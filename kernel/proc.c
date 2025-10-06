@@ -124,6 +124,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->syscall_counter = 0;
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -170,6 +171,7 @@ freeproc(struct proc *p)
   p->xstate = 0;
   p->state = UNUSED;
   p->trace = 0;
+  p->syscall_counter = 0;
 }
 
 // Create a user page table for a given process, with no user memory,
@@ -363,10 +365,22 @@ kexit(int status)
   panic("zombie exit");
 }
 
+int
+wait2(uint64 status_addr, uint64 syscall_addr)
+{
+  return kwait2(status_addr, syscall_addr);
+}
+
+int
+kwait(uint64 addr)
+{
+   return kwait2(addr, 0);
+}
+
 // Wait for a child process to exit and return its pid.
 // Return -1 if this process has no children.
 int
-kwait(uint64 addr)
+kwait2(uint64 addr, uint64 syscall_addr)
 {
   struct proc *pp;
   int havekids, pid;
@@ -392,6 +406,13 @@ kwait(uint64 addr)
             release(&wait_lock);
             return -1;
           }
+          if(syscall_addr != 0 && copyout(p->pagetable, syscall_addr, (char *)&pp->syscall_counter,
+                                  sizeof(pp->syscall_counter)) < 0) {
+            release(&pp->lock);
+            release(&wait_lock);
+            return -1;
+          }
+
           freeproc(pp);
           release(&pp->lock);
           release(&wait_lock);

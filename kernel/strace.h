@@ -47,6 +47,9 @@ break;
 case SYS_wait:
 printf("[%d|%s] wait(status = %p) = %ld\n", p->pid, p->name, read_ptr(0),   ret_val);
 break;
+case SYS_wait2:
+printf("[%d|%s] wait2(status = %p, syscall_addr = %p) = %ld\n", p->pid, p->name, read_ptr(0), read_ptr(1),   ret_val);
+break;
 case SYS_pipe:
 printf("[%d|%s] pipe(pipefd = %p) = %ld\n", p->pid, p->name, read_ptr(0),   ret_val);
 break;
