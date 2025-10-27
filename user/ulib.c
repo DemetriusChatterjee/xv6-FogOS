@@ -158,3 +158,89 @@ sbrklazy(int n) {
   return sys_sbrk(n, SBRK_LAZY);
 }
 
+// Reads contents of given file ('fd') to 'buf' of size 'max'.
+// Returns character's read, excluding null terminator.
+int
+fgets(char *buf, unsigned int max, int fd)
+{
+  int i, cc;
+  char c;
+  
+  for(i=0; i+1 < max; ){
+    cc = read(fd, &c, 1);
+    if(cc < 1) {
+      return -1;
+    }
+    buf[i++] = c;
+    if(c == '\n' || c == '\r'){
+      break;
+    }
+  }
+  buf[i] = '\0';
+  return i;
+}
+
+// Like fgets, but dynamically allocates correct memory
+// to store the string.
+//
+// Caller provides pointer to a malloced 'buf' and capacity ('size').
+// If 'buf' points to NULL, a new buffer is allocated. 
+// Returns characters read, excluding null terminator.
+// Like fgets, but dynamically allocates correct memory
+// to store the string.
+//
+// Caller provides pointer to a malloced 'buf' and capacity ('size').
+// If 'buf' points to NULL, a new buffer is allocated. 
+// Returns characters read, excluding null terminator.
+int
+getline(char **buf, uint *size, int fd)
+{
+  char c;
+  int n = 0;
+  int capacity;
+  
+  // Initialize buffer
+  if (*buf == 0 || *size < 64) {
+    free(*buf);
+    capacity = 64;
+    *buf = malloc(capacity);
+    if (*buf == 0) {
+      return -1;
+    }
+    *size = capacity;
+  } else {
+    capacity = *size;
+  }
+  
+  // Read character by character
+  while (read(fd, &c, 1) == 1) {
+    // Need more space?
+    if (n + 1 >= capacity) {
+      capacity = capacity * 2;
+      char *newbuf = malloc(capacity);
+      if (newbuf == 0) {
+        return -1;
+      }
+      memcpy(newbuf, *buf, n);
+      free(*buf);
+      *buf = newbuf;
+      *size = capacity;
+    }
+    
+    // Add character to buffer
+    (*buf)[n] = c;
+    n = n + 1;
+    
+    // Stop at newline
+    if (c == '\n' || c == '\r') {
+      break;
+    }
+  }
+  
+  // Null terminate
+  if (n < capacity) {
+    (*buf)[n] = '\0';
+  }
+  
+  return n;
+}

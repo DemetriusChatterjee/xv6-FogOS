@@ -3,23 +3,23 @@
 #include "kernel/stat.h"
 #include "user/user.h"
 
-int
-fgets(char *buf, int max, int fd)
-{
-  int i, cc;
-  char c;
-
-  for (i = 0; i + 1 < max; ) {
-    cc = read(fd, &c, 1);
-    if(cc < 1)
-      break;
-    buf[i++] = c;
-    if(c == '\n' || c == '\r')
-      break;
-  }
-  buf[i] = '\0';
-  return i;
-}
+// int
+// fgets(char *buf, int max, int fd)
+// {
+//   int i, cc;
+//   char c;
+// 
+//   for (i = 0; i + 1 < max; ) {
+//     cc = read(fd, &c, 1);
+//     if(cc < 1)
+//       break;
+//     buf[i++] = c;
+//     if(c == '\n' || c == '\r')
+//       break;
+//   }
+//   buf[i] = '\0';
+//   return i;
+// }
 
 int
 main(int argc, char *argv[])

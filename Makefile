@@ -115,7 +115,7 @@ $U/usys.o : $U/usys.S
 $U/_forktest: $U/forktest.o $(ULIB)
 	# forktest has less library code linked in - needs to be small
 	# in order to be able to max out the proc table.
-	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o
+	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o $U/umalloc.o
 	$(OBJDUMP) -S $U/_forktest > $U/forktest.asm
 
 mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
@@ -138,11 +138,14 @@ UPROGS=\
 	$U/_catlines_opt3\
 	$U/_echo\
 	$U/_forktest\
+	$U/_fnr\
 	$U/_grep\
 	$U/_init\
 	$U/_kill\
+	$U/_leetify\
 	$U/_ln\
 	$U/_ls\
+	$U/_tolower\
 	$U/_mkdir\
 	$U/_rm\
 	$U/_sh\
@@ -160,8 +163,8 @@ UPROGS=\
 	$U/_gettime\
 	$U/_tracer\
 
-fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh
-	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh
+fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt
+	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt
 
 -include kernel/*.d user/*.d
 
