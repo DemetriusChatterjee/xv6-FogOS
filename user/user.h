@@ -30,6 +30,7 @@ int shutdown(void);
 int reboot(void);
 int gettime(void);
 int tracer(void);
+int getcwd(char* buf, int size);
 
 // ulib.c
 int stat(const char*, struct stat*);

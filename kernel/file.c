@@ -12,6 +12,7 @@
 #include "file.h"
 #include "stat.h"
 #include "proc.h"
+#include "fcntl.h"
 
 struct devsw devsw[NDEV];
 struct {
@@ -35,6 +36,7 @@ filealloc(void)
   for(f = ftable.file; f < ftable.file + NFILE; f++){
     if(f->ref == 0){
       f->ref = 1;
+      f->omode = 0;
       release(&ftable.lock);
       return f;
     }
@@ -138,6 +140,12 @@ filewrite(struct file *f, uint64 addr, int n)
 
   if(f->writable == 0)
     return -1;
+
+  if(f->type == FD_INODE && (f->omode & O_APPEND)) {
+    ilock(f->ip);
+    f->off = f->ip->size;
+    iunlock(f->ip);
+  }
 
   if(f->type == FD_PIPE){
     ret = pipewrite(f->pipe, addr, n);

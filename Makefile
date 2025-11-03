@@ -162,6 +162,7 @@ UPROGS=\
 	$U/_reboot\
 	$U/_gettime\
 	$U/_tracer\
+	$U/_crash\
 
 fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt
 	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt

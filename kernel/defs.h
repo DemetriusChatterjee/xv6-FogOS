@@ -54,6 +54,7 @@ void            stati(struct inode*, struct stat*);
 int             writei(struct inode*, int, uint64, uint, uint);
 void            itrunc(struct inode*);
 void            ireclaim(int);
+int             namei_to_path(struct inode*, char*, int);
 
 // kalloc.c
 void*           kalloc(void);

@@ -48,3 +48,4 @@ entry("shutdown");
 entry("reboot");
 entry("gettime");
 entry("tracer");
+entry("getcwd");
