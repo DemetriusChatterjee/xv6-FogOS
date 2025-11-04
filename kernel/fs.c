@@ -718,3 +718,94 @@ nameiparent(char *path, char *name)
 {
   return namex(path, 1, name);
 }
+
+// String concatenation with size limit
+char*
+safestrncat(char *s, const char *t, int n)
+{
+  int len = strlen(s);
+  char *os = s;
+  
+  if(len >= n-1)
+    return os;
+    
+  s += len;
+  n -= len;
+  
+  while(n-- > 1 && *t != '\0')
+    *s++ = *t++;
+  *s = '\0';
+  return os;
+}
+
+// Get the full path of an inode
+int
+namei_to_path(struct inode *ip, char *buf, int size)
+{
+  char path[MAXPATH];
+  struct inode *cur, *parent;
+  struct dirent de;
+  int off;
+  
+  // Handle root directory
+  if(ip->inum == ROOTINO) {
+    safestrcpy(buf, "/", size);
+    return 0;
+  }
+  
+  path[0] = '\0';
+  cur = idup(ip);
+  
+  // Walk up the directory tree
+  while(cur->inum != ROOTINO) {
+    ilock(cur);
+    
+    // Get parent directory
+    parent = dirlookup(cur, "..", 0);
+    if(parent == 0) {
+      iunlockput(cur);
+      return -1;
+    }
+    
+    iunlock(cur);
+    
+    // Search parent for entry pointing to cur
+    ilock(parent);
+    int found = 0;
+    for(off = 0; off < parent->size; off += sizeof(de)) {
+      if(readi(parent, 0, (uint64)&de, off, sizeof(de)) != sizeof(de))
+        panic("namei_to_path: readi");
+      if(de.inum == cur->inum) {
+        // Build path: /name + existing_path
+        int pathlen = strlen(path);
+        int namelen = strlen(de.name);
+        if(1 + namelen + pathlen >= MAXPATH) {
+          iunlock(parent);
+          iput(parent);
+          iput(cur);
+          return -1;
+        }
+        // Shift existing path right
+        memmove(path + 1 + namelen, path, pathlen + 1);
+        path[0] = '/';
+        memmove(path + 1, de.name, namelen);
+        found = 1;
+        break;
+      }
+    }
+    
+    iunlock(parent);
+    iput(cur);
+    
+    if(!found) {
+      iput(parent);
+      return -1;
+    }
+    
+    cur = parent;
+  }
+  
+  iput(cur);
+  safestrcpy(buf, path, size);
+  return 0;
+}
