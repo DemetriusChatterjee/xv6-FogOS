@@ -49,3 +49,4 @@ entry("reboot");
 entry("gettime");
 entry("tracer");
 entry("getcwd");
+entry("setnice");

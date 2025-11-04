@@ -1,4 +1,4 @@
-# Project: CRASH - Cool Really Awesome Shell
+# Project: CRASH – Custom Responsive Automation Shell
 
 Author: Demetrius Chatterjee
 

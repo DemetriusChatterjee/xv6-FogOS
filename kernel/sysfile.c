@@ -359,9 +359,22 @@ sys_open(void)
   f->ip = ip;
   f->readable = !(omode & O_WRONLY);
   f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
+  f->omode = omode;
 
+  // Handle O_APPEND
+  if(omode & O_APPEND) {
+    f->off = ip->size;  // Seek to end
+  }
+
+  f->omode = omode;  // Store the open mode in file struct
+   
   if((omode & O_TRUNC) && ip->type == T_FILE){
     itrunc(ip);
+  }
+
+  // Handle O_APPEND - seek to end of file
+  if((omode & O_APPEND) && ip->type == T_FILE) {
+    f->off = ip->size;
   }
 
   iunlock(ip);
@@ -501,5 +514,30 @@ sys_pipe(void)
     fileclose(wf);
     return -1;
   }
+  return 0;
+}
+
+uint64
+sys_getcwd(void)
+{
+  uint64 buf;
+  int size;
+  struct proc *p = myproc();
+  char path[MAXPATH];
+  
+  argaddr(0, &buf);
+  argint(1, &size);
+  
+  if(p->cwd == 0)
+    return -1;
+  
+  // namei_to_path handles its own locking
+  if(namei_to_path(p->cwd, path, MAXPATH) < 0) {
+    return -1;
+  }
+  
+  if(copyout(p->pagetable, buf, path, strlen(path) + 1) < 0)
+    return -1;
+  
   return 0;
 }

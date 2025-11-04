@@ -31,6 +31,7 @@ int reboot(void);
 int gettime(void);
 int tracer(void);
 int getcwd(char* buf, int size);
+int setnice(int nice_level);
 
 // ulib.c
 int stat(const char*, struct stat*);

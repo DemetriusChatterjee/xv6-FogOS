@@ -125,6 +125,8 @@ found:
   p->pid = allocpid();
   p->state = USED;
   p->syscall_counter = 0;
+  p->nice = 0;      // Default to highest priority
+  p->priority = 3;  // Corresponds to nice 0
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -172,6 +174,8 @@ freeproc(struct proc *p)
   p->state = UNUSED;
   p->trace = 0;
   p->syscall_counter = 0;
+  p->nice = 0;
+  p->priority = 0;
 }
 
 // Create a user page table for a given process, with no user memory,
@@ -456,25 +460,51 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
-    for(p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if(p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
+    int found_any = 0;
+    
+    // Iterate through priority levels from highest (3) to lowest (0)
+    for(int current_priority = 3; current_priority >= 0; ) {
+      int max_priority_seen = -1;
+      
+      // Scan all processes at this priority level
+      for(p = proc; p < &proc[NPROC]; p++) {
+        acquire(&p->lock);
+        
+        // Track the maximum priority we observe for optimization
+        if(p->state != UNUSED && p->state != ZOMBIE) {
+          if(p->priority > max_priority_seen) {
+            max_priority_seen = p->priority;
+          }
+        }
+        
+        // Run processes with priority >= current level
+        if(p->state == RUNNABLE && p->priority >= current_priority) {
+          // Switch to chosen process.  It is the process's job
+          // to release its lock and then reacquire it
+          // before jumping back to us.
+          p->state = RUNNING;
+          c->proc = p;
+          swtch(&c->context, &p->context);
 
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+          // Process is done running for now.
+          // It should have changed its p->state before coming back.
+          c->proc = 0;
+          found_any = 1;
+        }
+        release(&p->lock);
       }
-      release(&p->lock);
+      
+      // Optimization: skip priority levels if no processes exist at those levels
+      int next_priority = current_priority - 1;
+      if(max_priority_seen >= 0 && max_priority_seen < next_priority) {
+        // Jump directly to the max priority we saw
+        current_priority = max_priority_seen;
+      } else {
+        current_priority = next_priority;
+      }
     }
-    if(found == 0) {
+    
+    if(found_any == 0) {
       // nothing to run; stop running on this core until an interrupt.
       asm volatile("wfi");
     }
@@ -696,6 +726,7 @@ procdump(void)
   char *state;
 
   printf("\n");
+  printf("PID  STATE   PRIO   NAME\n");
   for(p = proc; p < &proc[NPROC]; p++){
     if(p->state == UNUSED)
       continue;
@@ -703,7 +734,7 @@ procdump(void)
       state = states[p->state];
     else
       state = "???";
-    printf("%d %s %s", p->pid, state, p->name);
+    printf("%d    %s    %d   %s", p->pid, state, p->priority, p->name);
     printf("\n");
   }
 }

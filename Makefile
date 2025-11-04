@@ -163,9 +163,11 @@ UPROGS=\
 	$U/_gettime\
 	$U/_tracer\
 	$U/_crash\
+	$U/_nice\
+	$U/_spinner\
 
-fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt
-	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt
+fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh
+	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh
 
 -include kernel/*.d user/*.d
 

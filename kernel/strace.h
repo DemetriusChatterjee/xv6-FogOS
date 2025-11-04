@@ -119,5 +119,11 @@ break;
 case SYS_tracer:
 printf("[%d|%s] tracer() = %ld\n", p->pid, p->name,   ret_val);
 break;
+case SYS_getcwd:
+printf("[%d|%s] getcwd(buf = %p, size = %ld) = %ld\n", p->pid, p->name, read_ptr(0), read_int(1),   ret_val);
+break;
+case SYS_setnice:
+printf("[%d|%s] setnice(nice_level = %ld) = %ld\n", p->pid, p->name, read_int(0),   ret_val);
+break;
   }
 }

@@ -163,3 +163,23 @@ sys_tracer(void)
 
   return 0;
 }
+
+
+uint64
+sys_setnice(void)
+{
+  int nice;
+  argint(0, &nice);
+  
+  // Clamp to valid range [0, 3]
+  if (nice < 0) nice = 0;
+  if (nice > 3) nice = 3;
+  
+  struct proc *p = myproc();
+  acquire(&p->lock);
+  p->nice = nice;
+  p->priority = 3 - nice;  // Inverse: nice 0 = priority 3
+  release(&p->lock);
+  
+  return 0;
+}
