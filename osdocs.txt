@@ -1,0 +1,46 @@
+ver1 = backup without any of the addded features
+ver2 = with some added features
+
+
+questions
+if we reboot, do you want the history to remain like normal shells or reset?
+if history returns last 100, is this ok or we need to match the numbers also?
+	[1]-[103]-[/]$ history
+	4 dsfgd
+	5 fg
+	6 gfd
+	...
+	103 history
+	[0]-[104]-[/]$ 
+in your history example, it doesnt show history itself output, does that mean its the 100 before it?
+for history -t, does this make sense, was yours 13ms because you had more overhead?:
+	[0]-[6]-[/]$ history -t
+	[1|0ms] /echo
+	[2|0ms] /echo hu
+	[3|70ms] ls
+	[4|0ms] history -t
+	[5|10ms] cat input.txt
+with exit do we just restart the shell? 
+	I am pretty sure we do because that is our only shell running and not sh
+do we need to deal with the arrow and the esc keys? 
+	up arrow key can go to previous line and cause counter jump
+	esc key messes up output "xec" from "exec"
+	example:
+		[0]-[1]-[/]$ 
+		xec a failed
+		[1]-[4]-[/]$ 
+	do i have to fix arrow down key twice and then enter:
+		[0]-[1]-[/]$ 
+		
+		
+		exec 
+		
+		      failed
+		[1]-[2]-[/]$ QEMU: Terminated
+		
+do we have to implement sort like you have shown in the examples?
+
+
+when using echo hello world and echo "hello world", both should output hello world
+	fixed passed in "hello world" input too literally so just cleaned before entering it
+& just frooze

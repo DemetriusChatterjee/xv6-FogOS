@@ -9,7 +9,6 @@
 #define MAX_HISTORY 100
 #define MAX_PIPES 16
 #define MAX_PATH 128
-#define CPU_MHZ 2000
 
 
 // History entry
@@ -56,19 +55,9 @@ int my_execvp(char *file, char **argv);
 
 // Note: strchr and strrchr are already provided by xv6 in user/user.h
 
-uint64 
-rdtsc(void)
-{
-    uint lo, hi;
-    lo = 64; //only initialized to continue testing the rest of the shell
-    hi = lo; // same reason here and the line below
-   // __asm__ __volatile__("rdtsc" : "=a"(lo), "=d"(hi));
-    return ((uint64)hi << 32) | lo;
-}
-
-
+// Use the Goldfish RTC system call for wall clock time
 uint64 get_time_ms(void) {
-    return rdtsc() / CPU_MHZ;
+    return gettime();  // System call to read Goldfish RTC in milliseconds
 }
 
 void

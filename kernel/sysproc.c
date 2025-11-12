@@ -152,7 +152,7 @@ sys_gettime(void)
 
     uint64 timestamp = ((uint64) secondHalf << 32) | firstHalf;
 
-    return timestamp / 1000000000; // convert to nanoseconds
+    return timestamp / 1000000; // convert nanoseconds to MILLISECONDS
 }
 
 uint64
