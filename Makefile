@@ -166,8 +166,8 @@ UPROGS=\
 	$U/_nice\
 	$U/_spinner\
 
-fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh
-	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh
+fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
+	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
 
 -include kernel/*.d user/*.d
 
