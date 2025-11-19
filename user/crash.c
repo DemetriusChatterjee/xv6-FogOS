@@ -235,33 +235,7 @@ builtin_history(char **argv)
         show_time = 1;
     }
     
-    // Start timing
-    int start_time = get_time_ms();
-    
-    // Display all existing history
-    int start = shell.history_count >= MAX_HISTORY ? 
-                shell.history_count - MAX_HISTORY : 0;
-    
-    for(int i = 0; i < MAX_HISTORY && i < shell.history_count; i++) {
-        int idx = (start + i) % MAX_HISTORY;
-        if(show_time) {
-            int ms = shell.history[idx].duration_ms;
-            printf("[%d|%dms] %s\n", 
-                  shell.history[idx].cmd_num,
-                  ms,
-                  shell.history[idx].cmd);
-        } else {
-            printf("%d %s\n", 
-                   shell.history[idx].cmd_num,
-                   shell.history[idx].cmd);
-        }
-    }
-    
-    // Calculate duration
-    int end_time = get_time_ms();
-    int duration = end_time - start_time;
-    
-    // Add history command itself to history with actual timing
+    // Build the command string
     char hist_cmd[MAX_LINE];
     if(show_time) {
         strcpy(hist_cmd, "history -t");
@@ -269,6 +243,9 @@ builtin_history(char **argv)
         strcpy(hist_cmd, "history");
     }
     
+    uint64 start_time = get_time_ms();
+
+    // Add this history command to history FIRST (before displaying)
     int idx = shell.history_count % MAX_HISTORY;
     strcpy(shell.history[idx].cmd, hist_cmd);
     shell.history[idx].cmd_num = shell.cmd_counter;
@@ -276,13 +253,32 @@ builtin_history(char **argv)
     shell.history_count++;
     
     // Display the history command itself
+    int start = shell.history_count >= MAX_HISTORY ? shell.history_count - MAX_HISTORY : 0;
+    for(int i = 0; i < MAX_HISTORY && i < shell.history_count - 1; i++) {  // -1 to exclude current
+        int idx2 = (start + i) % MAX_HISTORY;
+        if(show_time) {
+            int ms = shell.history[idx2].duration_ms;
+            printf("[%d|%dms] %s\n", shell.history[idx2].cmd_num, ms, shell.history[idx2].cmd);
+        } else {
+            printf("%d %s\n", shell.history[idx2].cmd_num, shell.history[idx2].cmd);
+        }
+    }
+
+    // Calculate duration now
+    uint64 end_time = get_time_ms();
+    int duration = end_time - start_time;
+    
+    // Update the duration in history
+    shell.history[idx].duration_ms = duration;
+
+    // Now display the current history command with actual timing
     if(show_time) {
         printf("[%d|%dms] %s\n", shell.cmd_counter, duration, hist_cmd);
     } else {
         printf("%d %s\n", shell.cmd_counter, hist_cmd);
     }
     
-    return 0;
+    return 1;  // Return 1 to signal we handled our own history addition
 }
 
 // Check if command is built-in and execute it
@@ -642,9 +638,24 @@ execute_line(char *line)
     struct command cmds[MAX_PIPES];
     int num_cmds;
     parse_line(expanded, cmds, &num_cmds);
+    int skip_history = 0;  // Flag for commands that handle their own history
     
     if(num_cmds > 0) {
-        execute_pipeline(cmds, num_cmds);
+        // Check if builtin returned 1 (meaning it handled history itself)
+        if(num_cmds == 1 && !cmds[0].background) {
+            int ret = builtin_command(&cmds[0]);
+            if(ret == 1) {
+                skip_history = 1;  // Builtin handled its own history
+                shell.last_exit_status = 0;
+            } else if(ret >= 0) {
+                shell.last_exit_status = ret;
+            } else {
+                // Not a builtin, execute normally
+                execute_pipeline(cmds, num_cmds);
+            }
+        } else {
+            execute_pipeline(cmds, num_cmds);
+        }
     }
     
     // END TIMING HERE
@@ -653,12 +664,14 @@ execute_line(char *line)
     
     // For history expansion (!13, !!, !ls), store the expanded command
     // For regular commands, store the original (with comments)
-    if(is_history_expansion) {
-        add_to_history(expanded, duration);
-    } else {
-        add_to_history(cmd_copy, duration);
+    // Skip if builtin already handled its own history
+    if(!skip_history) {
+        if(is_history_expansion) {
+            add_to_history(expanded, duration);
+        } else {
+            add_to_history(cmd_copy, duration);
+        }
     }
-    
     shell.cmd_counter++;
 }
 
@@ -724,3 +737,4 @@ main(int argc, char *argv[])
     
     exit(0);
 }
+
