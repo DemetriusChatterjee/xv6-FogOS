@@ -245,16 +245,10 @@ builtin_history(char **argv)
     
     uint64 start_time = get_time_ms();
 
-    // Add this history command to history FIRST (before displaying)
-    int idx = shell.history_count % MAX_HISTORY;
-    strcpy(shell.history[idx].cmd, hist_cmd);
-    shell.history[idx].cmd_num = shell.cmd_counter;
-    shell.history[idx].duration_ms = duration;
-    shell.history_count++;
-    
-    // Display the history command itself
+    // Display all EXISTING history entries FIRST (before adding new one)
     int start = shell.history_count >= MAX_HISTORY ? shell.history_count - MAX_HISTORY : 0;
-    for(int i = 0; i < MAX_HISTORY && i < shell.history_count - 1; i++) {  // -1 to exclude current
+    int count = shell.history_count < MAX_HISTORY ? shell.history_count : MAX_HISTORY;
+    for(int i = 0; i < count; i++) {
         int idx2 = (start + i) % MAX_HISTORY;
         if(show_time) {
             int ms = shell.history[idx2].duration_ms;
@@ -267,9 +261,13 @@ builtin_history(char **argv)
     // Calculate duration now
     uint64 end_time = get_time_ms();
     int duration = end_time - start_time;
-    
-    // Update the duration in history
+
+    // NOW add this history command to history (after displaying old ones)
+    int idx = shell.history_count % MAX_HISTORY;
+    strcpy(shell.history[idx].cmd, hist_cmd);
+    shell.history[idx].cmd_num = shell.cmd_counter;
     shell.history[idx].duration_ms = duration;
+    shell.history_count++;
 
     // Now display the current history command with actual timing
     if(show_time) {
