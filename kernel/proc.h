@@ -95,7 +95,6 @@ struct proc {
   int syscall_counter;         // Tracks number of syscalls made the process
   int nice;                    // Nice level (0-3, 0 = highest priority)
   int priority;                // Current scheduling priority (0-3, 3 = highest) 
-  uint64 mmap;                    // 1 if process has mapped memory
 
   // wait_lock must be held when using this:
   struct proc *parent;         // Parent process

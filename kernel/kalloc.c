@@ -91,7 +91,7 @@ kfree(void *pa)
     return;
   }
 
-  acquire(&kmem.lock);`
+  acquire(&kmem.lock);
   
   release(&kmem.lock);
 }
