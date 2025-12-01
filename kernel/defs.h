@@ -61,6 +61,7 @@ void*           kalloc(void);
 void            kfree(void *);
 void            kinit(void);
 uint64          freemem(void);
+void            inc_ref_count(uint64);
 
 // log.c
 void            initlog(int, struct superblock*);

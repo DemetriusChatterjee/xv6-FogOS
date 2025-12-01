@@ -183,3 +183,34 @@ sys_setnice(void)
   
   return 0;
 }
+
+uint64
+sys_freemem(void)
+{
+  return freemem();
+}
+
+uint64
+sys_mmap(void)
+{
+  void *pa = kalloc();
+  if (pa == 0)
+    return -1;
+  
+  struct proc *p = myproc();
+  uint64 va = 0x10000000;
+  
+  if (mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) < 0) {
+    kfree(pa);
+    return -1;
+  }
+  
+  uint64 check = walkaddr(p->pagetable, va);
+  
+  if (check != (uint64)pa) {
+    panic("invalid mmap");
+  }
+  
+  p->mmap = 1;
+  return va;
+}

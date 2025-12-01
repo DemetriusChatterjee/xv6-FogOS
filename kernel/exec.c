@@ -162,6 +162,9 @@ elf_execution:  // <-- ADD THIS LABEL HERE
   sp = sz;
   stackbase = sp - USERSTACK*PGSIZE;
 
+  // Initialize mmap region to start just below the stack
+  p->mmap = TRAPFRAME;
+
   // Copy argument strings into new stack, remember their
   // addresses in ustack[].
   for(argc = 0; argv[argc]; argc++) {

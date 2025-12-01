@@ -23,6 +23,16 @@ struct {
   struct run *freelist;
 } kmem;
 
+/* Reference count for each physical page */
+static int ref_count[(PHYSTOP - KERNBASE) / PGSIZE];
+
+/* Convert physical address to index in reference count array */
+static inline int
+pa2idx(uint64 pa)
+{
+  return (pa - KERNBASE) / PGSIZE;
+}
+
 void
 kinit()
 {
@@ -35,14 +45,36 @@ freerange(void *pa_start, void *pa_end)
 {
   char *p;
   p = (char*)PGROUNDUP((uint64)pa_start);
-  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE)
+  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE){
+    // Initialize ref_count to 1 for free pages
+    ref_count[pa2idx((uint64)p)] = 1;
     kfree(p);
+  }
 }
 
 // Free the page of physical memory pointed at by pa,
 // which normally should have been returned by a
 // call to kalloc().  (The exception is when
 // initializing the allocator; see kinit above.)
+// void
+// kfree(void *pa)
+// {
+//   struct run *r;
+// 
+//   if(((uint64)pa % PGSIZE) != 0 || (char*)pa < end || (uint64)pa >= PHYSTOP)
+//     panic("kfree");
+// 
+//   // Fill with junk to catch dangling refs.
+//   memset(pa, 1, PGSIZE);
+// 
+//   r = (struct run*)pa;
+// 
+//   acquire(&kmem.lock);
+//   r->next = kmem.freelist;
+//   kmem.freelist = r;
+//   release(&kmem.lock);
+// }
+
 void
 kfree(void *pa)
 {
@@ -51,14 +83,18 @@ kfree(void *pa)
   if(((uint64)pa % PGSIZE) != 0 || (char*)pa < end || (uint64)pa >= PHYSTOP)
     panic("kfree");
 
-  // Fill with junk to catch dangling refs.
-  memset(pa, 1, PGSIZE);
-
-  r = (struct run*)pa;
-
   acquire(&kmem.lock);
-  r->next = kmem.freelist;
-  kmem.freelist = r;
+  
+  int idx = pa2idx((uint64)pa);
+  ref_count[idx]--;
+  
+  if(ref_count[idx] == 0) {
+    memset(pa, 1, PGSIZE);
+    r = (struct run*)pa;
+    r->next = kmem.freelist;
+    kmem.freelist = r;
+  }
+  
   release(&kmem.lock);
 }
 
@@ -78,5 +114,36 @@ kalloc(void)
 
   if(r)
     memset((char*)r, 5, PGSIZE); // fill with junk
+
+  //Set reference count to 1 for newly allocated pages
+  if(r) {
+    ref_count[pa2idx((uint64)r)] = 1;
+  }
+    
   return (void*)r;
+}
+
+uint64
+freemem(void)
+{
+  struct run *r;
+  uint64 count = 0;
+
+  acquire(&kmem.lock);
+  r = kmem.freelist;
+  while(r) {
+    count++;
+    r = r->next;
+  }
+  release(&kmem.lock);
+
+  return count * PGSIZE / 1024;
+}
+
+void
+inc_ref_count(uint64 pa)
+{
+  acquire(&kmem.lock);
+  ref_count[pa2idx(pa)]++;
+  release(&kmem.lock);
 }
