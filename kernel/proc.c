@@ -162,7 +162,13 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
-  if(p->pagetable)
+  // uunmap mmap pages before free
+  if(p->pagetable && p->mmap < 0x60000000) {
+    uint64 va;
+    for(va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
+      uvmunmap(p->pagetable, va, 1, 1);
+    }
+  }
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
   p->sz = 0;
@@ -278,6 +284,20 @@ kfork(void)
     freeproc(np);
     release(&np->lock);
     return -1;
+  }
+  np->mmap = p->mmap;
+  if(p->mmap < 0x60000000) {
+    uint64 va;
+    for(va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
+      uint64 pa = walkaddr(p->pagetable, va);
+      if(pa == 0) {
+        continue;
+      }
+      ref_count[pa2idx(pa)]++;
+      if(mappages(np->pagetable, va, PGSIZE, pa, PTE_R | PTE_W | PTE_U) < 0) {
+        continue;
+      }
+    }
   }
   np->sz = p->sz;
 

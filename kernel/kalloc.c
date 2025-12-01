@@ -27,7 +27,7 @@ struct {
 static int ref_count[(PHYSTOP - KERNBASE) / PGSIZE];
 
 /* Convert physical address to index in reference count array */
-static inline int
+inline int
 pa2idx(uint64 pa)
 {
   return (pa - KERNBASE) / PGSIZE;
@@ -83,17 +83,15 @@ kfree(void *pa)
   if(((uint64)pa % PGSIZE) != 0 || (char*)pa < end || (uint64)pa >= PHYSTOP)
     panic("kfree");
 
-  acquire(&kmem.lock);
-  
+  // decrement reference count
   int idx = pa2idx((uint64)pa);
   ref_count[idx]--;
   
-  if(ref_count[idx] == 0) {
-    memset(pa, 1, PGSIZE);
-    r = (struct run*)pa;
-    r->next = kmem.freelist;
-    kmem.freelist = r;
+  if(ref_count[idx] > 0) {
+    return;
   }
+
+  acquire(&kmem.lock);`
   
   release(&kmem.lock);
 }
@@ -112,11 +110,8 @@ kalloc(void)
     kmem.freelist = r->next;
   release(&kmem.lock);
 
-  if(r)
+  if(r){
     memset((char*)r, 5, PGSIZE); // fill with junk
-
-  //Set reference count to 1 for newly allocated pages
-  if(r) {
     ref_count[pa2idx((uint64)r)] = 1;
   }
     
@@ -130,14 +125,13 @@ freemem(void)
   uint64 count = 0;
 
   acquire(&kmem.lock);
-  r = kmem.freelist;
-  while(r) {
-    count++;
-    r = r->next;
+  // iterate through free and update counter
+  for(r = kmem.freelist; r; r = r->next) {
+    count ++;
   }
   release(&kmem.lock);
 
-  return count * PGSIZE / 1024;
+  return count * (PGSIZE / 1024);
 }
 
 void
