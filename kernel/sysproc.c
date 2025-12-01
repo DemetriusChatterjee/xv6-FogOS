@@ -193,24 +193,33 @@ sys_freemem(void)
 uint64
 sys_mmap(void)
 {
-  void *pa = kalloc();
-  if (pa == 0)
-    return -1;
-  
   struct proc *p = myproc();
-  uint64 va = 0x10000000;
-  
-  if (mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) < 0) {
+
+  // Ensure mmap base is initialized (in case this process was
+  // created before exec had a chance to set it).
+  if(p->mmap == 0)
+    p->mmap = TRAPFRAME - USERSTACK*PGSIZE;
+
+  // Allocate a new physical page.
+  void *pa = kalloc();
+  if(pa == 0)
+    return -1;
+
+  // Place the mapping just below the current mmap base and move
+  // the base down for the next mapping.
+  uint64 va = p->mmap - PGSIZE;
+
+  if(mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) < 0){
     kfree(pa);
     return -1;
   }
-  
+
   uint64 check = walkaddr(p->pagetable, va);
-  
-  if (check != (uint64)pa) {
+  if(check != (uint64)pa){
     panic("invalid mmap");
   }
-  
-  p->mmap = 1;
+
+  // Record lowest mapped address for this process.
+  p->mmap = va;
   return va;
 }

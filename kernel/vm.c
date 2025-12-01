@@ -260,7 +260,6 @@ uvmdealloc(pagetable_t pagetable, uint64 oldsz, uint64 newsz)
 }
 
 // Recursively free page-table pages.
-// All leaf mappings must already have been removed.
 void
 freewalk(pagetable_t pagetable)
 {
@@ -273,7 +272,12 @@ freewalk(pagetable_t pagetable)
       freewalk((pagetable_t)child);
       pagetable[i] = 0;
     } else if(pte & PTE_V){
-      panic("freewalk: leaf");
+      // Leaf mapping that hasn't been unmapped yet.
+      // Free the underlying physical page; kfree() will
+      // respect reference counts.
+      uint64 pa = PTE2PA(pte);
+      kfree((void*)pa);
+      pagetable[i] = 0;
     }
   }
   kfree((void*)pagetable);

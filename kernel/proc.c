@@ -284,40 +284,31 @@ kfork(void)
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
 
-       // // Copy mmap'd pages to child
-       //   if (p->mmap) {
-       //     uint64 pa = walkaddr(p->pagetable, 0x10000000);
-       //     if (pa != 0) {
-       //       uvmunmap(np->pagetable, 0x10000000, 1, 0);
-       //       
-       //       int ret = mappages(np->pagetable, 0x10000000, PGSIZE, pa, PTE_R | PTE_W | PTE_U);
-       //       if (ret < 0) {
-       //         freeproc(np);
-       //         release(&np->lock);
-       //         return -1;
-       //       }
-       //       np->mmap = 1;
-       //     }
-       //   }
+  // Share mmap'd pages between parent and child. These pages live
+  // in the region just below the user stack and grow downwards
+  // from p->mmap.
+  if(p->mmap != 0 && p->mmap < TRAPFRAME){
+    uint64 stack_base = TRAPFRAME - USERSTACK*PGSIZE;
+    uint64 mmap_top  = stack_base - PGSIZE;
 
-    if (p->mmap > 0 && p->mmap < TRAPFRAME) {
-        uint64 mmap_start = TRAPFRAME - USERSTACK * PGSIZE;
-        for (uint64 va = mmap_start; va > p->mmap; va -= PGSIZE) {
-          uint64 pa = walkaddr(p->pagetable, va);
-          if (pa != 0) {
-            inc_ref_count(pa);
-            
-            uvmunmap(np->pagetable, va, 1, 0);
-            
-            if (mappages(np->pagetable, va, PGSIZE, pa, PTE_R | PTE_W | PTE_U) < 0) {
-              freeproc(np);
-              release(&np->lock);
-              return -1;
-            }
-          }
+    for(uint64 va = mmap_top; va >= p->mmap; va -= PGSIZE){
+      uint64 pa = walkaddr(p->pagetable, va);
+      if(pa != 0){
+        // Another mapping to the same physical page.
+        inc_ref_count(pa);
+
+        if(mappages(np->pagetable, va, PGSIZE, pa,
+                    PTE_R | PTE_W | PTE_U) < 0){
+          freeproc(np);
+          release(&np->lock);
+          return -1;
         }
-        np->mmap = p->mmap;
       }
+      if(va == 0)
+        break; // avoid underflow
+    }
+    np->mmap = p->mmap;
+  }
   
   // Cause fork to return 0 in the child.
   np->trapframe->a0 = 0;
