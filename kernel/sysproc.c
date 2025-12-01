@@ -195,11 +195,6 @@ sys_mmap(void)
 {
   struct proc *p = myproc();
 
-  // Ensure mmap base is initialized (in case this process was
-  // created before exec had a chance to set it).
-  if(p->mmap == 0)
-    p->mmap = TRAPFRAME - USERSTACK*PGSIZE;
-
   // Allocate a new physical page.
   void *pa = kalloc();
   if(pa == 0)

@@ -127,7 +127,7 @@ found:
   p->syscall_counter = 0;
   p->nice = 0;      // Default to highest priority
   p->priority = 3;  // Corresponds to nice 0
-  p->mmap = 0;  // Will be set properly in exec()
+  p->mmap = TRAPFRAME - USERSTACK*PGSIZE;  // Will be set properly in exec()
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
