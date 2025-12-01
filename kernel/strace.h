@@ -125,8 +125,11 @@ break;
 case SYS_setnice:
 printf("[%d|%s] setnice(nice_level = %ld) = %ld\n", p->pid, p->name, read_int(0),   ret_val);
 break;
+case SYS_freemem:
+printf("[%d|%s] freemem() = %ld\n", p->pid, p->name,   ret_val);
+break;
 case SYS_mmap:
-printf("[%d|%s] mmap() = %ld\n", p->pid, p->name,   ret_val);
+printf("[%d|%s] mmap() = %p\n", p->pid, p->name,  (void *) ret_val);
 break;
   }
 }

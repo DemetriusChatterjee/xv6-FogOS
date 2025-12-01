@@ -32,7 +32,7 @@ main(int argc, char *argv[])
         strcpy(addr1, "1. hello from the child");
         strcpy(addr2, "2.hello from the child");
         int pid2 = fork();
-        printF("grandchild: ");
+        printf("grandchild: ");
         if (pid2 == 0) {
             strcpy(addr3, "3. hello from the grandchild");
             exit(0);
