@@ -165,6 +165,9 @@ UPROGS=\
 	$U/_crash\
 	$U/_nice\
 	$U/_spinner\
+	$U/_freemem\
+	$U/_memtest\
+	$U/_mmaptest\
 
 fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
 	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh

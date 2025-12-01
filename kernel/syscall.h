@@ -28,3 +28,5 @@
 #define SYS_wait2  27
 #define SYS_getcwd 28
 #define SYS_setnice 29
+#define SYS_freemem 30
+#define SYS_mmap 31

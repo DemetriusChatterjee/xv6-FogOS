@@ -50,3 +50,5 @@ entry("gettime");
 entry("tracer");
 entry("getcwd");
 entry("setnice");
+entry("freemem");
+entry("mmap");

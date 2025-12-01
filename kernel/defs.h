@@ -60,6 +60,7 @@ int             namei_to_path(struct inode*, char*, int);
 void*           kalloc(void);
 void            kfree(void *);
 void            kinit(void);
+uint64          freemem(void);
 
 // log.c
 void            initlog(int, struct superblock*);

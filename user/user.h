@@ -32,6 +32,8 @@ int gettime(void);
 int tracer(void);
 int getcwd(char* buf, int size);
 int setnice(int nice_level);
+uint64 freemem(void);
+uint64 mmap(void);
 
 // ulib.c
 int stat(const char*, struct stat*);
