@@ -162,6 +162,11 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
+  if(p->pagetable && p->mmap < 0x60000000) {
+      for(uint64 va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
+        uvmunmap(p->pagetable, va, 1, 1);  // Unmap and free
+      }
+    }
   if(p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
@@ -284,31 +289,15 @@ kfork(void)
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
 
-       // // Copy mmap'd pages to child
-       //   if (p->mmap) {
-       //     uint64 pa = walkaddr(p->pagetable, 0x10000000);
-       //     if (pa != 0) {
-       //       uvmunmap(np->pagetable, 0x10000000, 1, 0);
-       //       
-       //       int ret = mappages(np->pagetable, 0x10000000, PGSIZE, pa, PTE_R | PTE_W | PTE_U);
-       //       if (ret < 0) {
-       //         freeproc(np);
-       //         release(&np->lock);
-       //         return -1;
-       //       }
-       //       np->mmap = 1;
-       //     }
-       //   }
-
-    if (p->mmap > 0 && p->mmap < TRAPFRAME) {
-        uint64 mmap_start = TRAPFRAME - USERSTACK * PGSIZE;
-        for (uint64 va = mmap_start; va > p->mmap; va -= PGSIZE) {
+    // Share mmap pages if parent has any
+      if (p->mmap < 0x60000000) {
+        for (uint64 va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
           uint64 pa = walkaddr(p->pagetable, va);
           if (pa != 0) {
+            // Increment reference count since we're sharing this page
             inc_ref_count(pa);
             
-            uvmunmap(np->pagetable, va, 1, 0);
-            
+            // Map same physical address in child's page table
             if (mappages(np->pagetable, va, PGSIZE, pa, PTE_R | PTE_W | PTE_U) < 0) {
               freeproc(np);
               release(&np->lock);

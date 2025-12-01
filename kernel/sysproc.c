@@ -193,24 +193,26 @@ sys_freemem(void)
 uint64
 sys_mmap(void)
 {
+  struct proc *p = myproc();
+  
+  // Allocate physical page
   void *pa = kalloc();
   if (pa == 0)
     return -1;
   
-  struct proc *p = myproc();
-  uint64 va = 0x10000000;
+  memset(pa, 0, PGSIZE);  // Clear the page
   
+  // Use current p->mmap location
+  uint64 va = p->mmap;
+  
+  // Map the page
   if (mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) < 0) {
     kfree(pa);
     return -1;
   }
   
-  uint64 check = walkaddr(p->pagetable, va);
+  // Decrement for next mapping (grows downward)
+  p->mmap -= PGSIZE;
   
-  if (check != (uint64)pa) {
-    panic("invalid mmap");
-  }
-  
-  p->mmap = 1;
   return va;
 }
