@@ -16,3 +16,7 @@ kernel/kernel
 user/usys.S
 .gdbinit
 TAGS
+/fs/
+/my-disk
+/q7.sh
+/testfile
