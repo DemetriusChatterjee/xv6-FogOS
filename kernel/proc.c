@@ -127,7 +127,7 @@ found:
   p->syscall_counter = 0;
   p->nice = 0;      // Default to highest priority
   p->priority = 3;  // Corresponds to nice 0
-  p->mmap = TRAPFRAME - USERSTACK*PGSIZE;  // Will be set properly in exec()
+  p->mmap = 0;  // Will be set properly in exec()
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -162,13 +162,12 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
-  // uunmap mmap pages before free
   if(p->pagetable && p->mmap < 0x60000000) {
-    uint64 va;
-    for(va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
-      uvmunmap(p->pagetable, va, 1, 1);
+      for(uint64 va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
+        uvmunmap(p->pagetable, va, 1, 1);  // Unmap and free
+      }
     }
-  }
+  if(p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
   p->sz = 0;
@@ -285,50 +284,29 @@ kfork(void)
     release(&np->lock);
     return -1;
   }
-  np->mmap = p->mmap;
-  if(p->mmap < 0x60000000) {
-    uint64 va;
-    for(va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
-      uint64 pa = walkaddr(p->pagetable, va);
-      if(pa == 0) {
-        continue;
-      }
-      ref_count[pa2idx(pa)]++;
-      if(mappages(np->pagetable, va, PGSIZE, pa, PTE_R | PTE_W | PTE_U) < 0) {
-        continue;
-      }
-    }
-  }
   np->sz = p->sz;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
 
-  // Share mmap'd pages between parent and child. These pages live
-  // in the region just below the user stack and grow downwards
-  // from p->mmap.
-  if(p->mmap != 0 && p->mmap < TRAPFRAME){
-    uint64 stack_base = TRAPFRAME - USERSTACK*PGSIZE;
-    uint64 mmap_top  = stack_base - PGSIZE;
-
-    for(uint64 va = mmap_top; va >= p->mmap; va -= PGSIZE){
-      uint64 pa = walkaddr(p->pagetable, va);
-      if(pa != 0){
-        // Another mapping to the same physical page.
-        inc_ref_count(pa);
-
-        if(mappages(np->pagetable, va, PGSIZE, pa,
-                    PTE_R | PTE_W | PTE_U) < 0){
-          freeproc(np);
-          release(&np->lock);
-          return -1;
+    // Share mmap pages if parent has any
+      if (p->mmap < 0x60000000) {
+        for (uint64 va = p->mmap + PGSIZE; va <= 0x60000000; va += PGSIZE) {
+          uint64 pa = walkaddr(p->pagetable, va);
+          if (pa != 0) {
+            // Increment reference count since we're sharing this page
+            inc_ref_count(pa);
+            
+            // Map same physical address in child's page table
+            if (mappages(np->pagetable, va, PGSIZE, pa, PTE_R | PTE_W | PTE_U) < 0) {
+              freeproc(np);
+              release(&np->lock);
+              return -1;
+            }
+          }
         }
+        np->mmap = p->mmap;
       }
-      if(va == 0)
-        break; // avoid underflow
-    }
-    np->mmap = p->mmap;
-  }
   
   // Cause fork to return 0 in the child.
   np->trapframe->a0 = 0;

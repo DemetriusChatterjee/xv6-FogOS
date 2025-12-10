@@ -168,7 +168,6 @@ UPROGS=\
 	$U/_freemem\
 	$U/_memtest\
 	$U/_mmaptest\
-	$U/_mmapshare\
 
 fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
 	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
