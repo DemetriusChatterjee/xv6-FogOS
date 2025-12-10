@@ -162,8 +162,10 @@ elf_execution:  // <-- ADD THIS LABEL HERE
   sp = sz;
   stackbase = sp - USERSTACK*PGSIZE;
 
-  // Initialize mmap region to start just below the stack
-  p->mmap = 0x60000000;  // Fixed address in user space
+
+  // Initialize mmap region base: start just below the user stack.
+  // Mapped pages will grow down from this address.
+  p->mmap = 0x60000000;
 
   // Copy argument strings into new stack, remember their
   // addresses in ustack[].

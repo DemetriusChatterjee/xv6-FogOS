@@ -129,7 +129,7 @@ case SYS_freemem:
 printf("[%d|%s] freemem() = %ld\n", p->pid, p->name,   ret_val);
 break;
 case SYS_mmap:
-printf("[%d|%s] mmap() = %ld\n", p->pid, p->name,   ret_val);
+printf("[%d|%s] mmap() = %p\n", p->pid, p->name,  (void *) ret_val);
 break;
   }
 }

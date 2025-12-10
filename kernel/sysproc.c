@@ -194,25 +194,19 @@ uint64
 sys_mmap(void)
 {
   struct proc *p = myproc();
-  
-  // Allocate physical page
-  void *pa = kalloc();
-  if (pa == 0)
+
+  // Allocate a new physical page.
+  char *pa = kalloc();
+  if(pa == 0)
     return -1;
-  
-  memset(pa, 0, PGSIZE);  // Clear the page
-  
-  // Use current p->mmap location
+
+  memset(pa, 0, PGSIZE);
   uint64 va = p->mmap;
-  
-  // Map the page
-  if (mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) < 0) {
+  if(mappages(p->pagetable, va, PGSIZE, (uint64)pa, PTE_R | PTE_W | PTE_U) != 0){
+    p->mmap += PGSIZE;
     kfree(pa);
     return -1;
   }
-  
-  // Decrement for next mapping (grows downward)
   p->mmap -= PGSIZE;
-  
   return va;
 }
