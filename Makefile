@@ -99,7 +99,7 @@ $K/syscall.o: $K/strace.h
 tags: $(OBJS)
 	etags kernel/*.S kernel/*.c
 
-ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o
+ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o $U/malloc_print.o
 
 _%: %.o $(ULIB) $U/user.ld
 	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
@@ -168,6 +168,16 @@ UPROGS=\
 	$U/_freemem\
 	$U/_memtest\
 	$U/_mmaptest\
+	$U/_test_malloc\
+	$U/_test_free\
+	$U/_test_reuse\
+	$U/_test_split\
+	$U/_test_merge\
+	$U/_test_realloc\
+	$U/_test_leaks\
+	$U/_test_scribble\
+	$U/_mt90\
+	$U/_mt80\
 
 fs.img: mkfs/mkfs README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
 	mkfs/mkfs fs.img README.md $(UPROGS) Tmachine.txt script.sh input.txt spin1.sh spin2.sh 1.sh 2.sh 3.sh 4.sh
