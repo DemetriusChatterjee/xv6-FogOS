@@ -289,6 +289,13 @@ builtin_command(struct command *cmd)
     char *name = cmd->argv[0];
     
     if(strcmp(name, "exit") == 0) {
+        printf("\n=== MEMORY LEAK CHECK ===\n");
+        if (malloc_leaks()) {
+            printf("WARNING: Memory leaks detected!\n");
+            malloc_print();
+        } else {
+            printf("SUCCESS: No memory leaks detected.\n");
+        }
         exit(0);
     }
     
@@ -732,7 +739,6 @@ main(int argc, char *argv[])
     
     if(fd != 0)
         close(fd);
-    
     exit(0);
 }
 

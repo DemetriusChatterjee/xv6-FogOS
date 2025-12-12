@@ -59,3 +59,12 @@ void printf(const char*, ...) __attribute__ ((format (printf, 1, 2)));
 // umalloc.c
 void* malloc(uint);
 void free(void*);
+
+// Memory allocation functions
+void* calloc(uint, uint);
+void* realloc(void*, uint);
+void malloc_setfsm(int);
+void malloc_print(void);
+int malloc_leaks(void);
+void malloc_scribble(int);
+void malloc_name(void*, char*);
